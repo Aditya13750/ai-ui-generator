@@ -20,7 +20,8 @@ const ChatPanel = ({ setResult, onStartRequest }) => {
 
     try {
       setGeneratingStep("generating");
-      const res = await axios.post("http://localhost:5000/api/agent", {
+      const apiUrl = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+      const res = await axios.post(`${apiUrl}/api/agent`, {
         userIntent: message
       });
 
@@ -28,7 +29,7 @@ const ChatPanel = ({ setResult, onStartRequest }) => {
         setGeneratingStep("complete");
         setResult(res.data.data);
         setMessage("");
-        
+
         setTimeout(() => {
           setGeneratingStep(null);
         }, 2000);
@@ -58,9 +59,9 @@ const ChatPanel = ({ setResult, onStartRequest }) => {
         <h2>✨ AI UI Generator</h2>
         <p>Describe the UI you want to create</p>
       </div>
-      
+
       {error && <div className="error-message">⚠️ {error}</div>}
-      
+
       {generatingStep && (
         <div className="status-message">
           {generatingStep === "planning" && (
@@ -82,7 +83,7 @@ const ChatPanel = ({ setResult, onStartRequest }) => {
           )}
         </div>
       )}
-      
+
       <textarea
         className="chat-textarea"
         value={message}
@@ -91,9 +92,9 @@ const ChatPanel = ({ setResult, onStartRequest }) => {
         placeholder="E.g., Create a login form with email and password fields"
         disabled={loading}
       />
-      
-      <button 
-        className="btn-primary" 
+
+      <button
+        className="btn-primary"
         onClick={send}
         disabled={loading}
       >

@@ -105,26 +105,53 @@ async function generator(plan) {
   1. Return ONLY the component function: const App = () => { ... }
   2. AVAILABLE COMPONENTS: Button, Card, Input, Navbar, Modal, Table.
   3. DATA STRUCTURES:
-     - Navbar links: [{label: "Home", href: "#"}, ...]
-     - Table columns: ["Name", "Role"]
-     - Table data: [["John", "Admin"], ["Jane", "User"]]
+     - Navbar links: [{label: "Home", href: "#", onClick: () => ...}]
+     - Table columns: ["Name", "Action"]
+     - Table data: [["John", <Button label="Delete" onClick={...} />]] (You CAN return components in table cells)
   4. DO NOT IMPORT ANYTHING. Assume components are globally available.
   5. USE NO INLINE STYLES (style={{...}} is FORBIDDEN).
   6. Use standard CSS classes if layout is needed (className="layout-grid" etc - assume they exist).
-  7. Implement state (useState) for interactivity (e.g. modal open/close, input values).
+  7. DO NOT render objects directly (e.g. {item} is FORBIDDEN). Always render properties (e.g. {item.label}).
+  8. IMPLEMENT FUNCTIONALITY:
+     - Use checking/unchecking logic.
+     - Use \`useState\` for ALL lists (e.g. data list, todo list).
+     - Implement \`handleDelete\`, \`handleAdd\`, \`handleEdit\` functions.
+     - For "Delete" buttons, actually remove the item from state.
+     - For Navbar, you can simulate page navigation using state if needed.
   
   Example:
   const App = () => {
-    const [open, setOpen] = useState(false);
+    const [items, setItems] = useState([{id: 1, name: "Task 1"}]);
+    const [view, setView] = useState("home");
+
+    const handleDelete = (id) => {
+      setItems(items.filter(i => i.id !== id));
+    };
+
     return (
       <div>
-        <Navbar title="Dashboard" />
-        <Card title="Welcome">
-           <Button label="Open Modal" onClick={() => setOpen(true)} />
-        </Card>
-        <Modal isOpen={open} title="Info" onClose={() => setOpen(false)}>
-           <p>Modal content</p>
-        </Modal>
+        <Navbar 
+          title="TaskManager" 
+          links={[
+            {label: "Home", onClick: () => setView("home")}, 
+            {label: "About", onClick: () => setView("about")}
+          ]} 
+        />
+        <div className="container">
+          {view === "home" ? (
+            <Card title="My Tasks">
+               {items.map(item => (
+                 <div key={item.id} className="row">
+                   <span>{item.name}</span>
+                   <Button label="Delete" variant="danger" onClick={() => handleDelete(item.id)} />
+                 </div>
+               ))}
+               {items.length === 0 && <p>No tasks yet.</p>}
+            </Card>
+          ) : (
+            <Card title="About"><p>About page content</p></Card>
+          )}
+        </div>
       </div>
     );
   };`;

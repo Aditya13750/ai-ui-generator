@@ -14,7 +14,8 @@ const Home = () => {
 
   const fetchHistory = async () => {
     try {
-      const res = await axios.get("http://localhost:5000/api/history");
+      const apiUrl = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+      const res = await axios.get(`${apiUrl}/api/history`);
       if (res.data.success) {
         setHistory(res.data.data || []);
       }

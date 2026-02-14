@@ -57,31 +57,58 @@ const PreviewPanel = ({ result, loading }) => {
 
             const Button = ({ label, onClick, variant = "primary", disabled = false, type = "button" }) => (
               <button className={\`btn btn-\${variant}\`} onClick={onClick} disabled={disabled} type={type}>
-                {label}
+                {safeRender(label)}
               </button>
             );
 
             const Card = ({ title, children, className = "" }) => (
               <div className={\`card \${className}\`}>
-                {title && <h3 className="card-title">{title}</h3>}
+                {title && <h3 className="card-title">{safeRender(title)}</h3>}
                 <div className="card-body">{children}</div>
               </div>
             );
 
+            // Helper to safely render content
+            const safeRender = (content) => {
+              if (content === null || content === undefined) return "";
+              if (typeof content === "string" || typeof content === "number") return content;
+              if (React.isValidElement(content)) return content;
+              if (typeof content === "object") {
+                return content.label || content.value || content.name || JSON.stringify(content);
+              }
+              return String(content);
+            };
+
             const Input = ({ label, type = "text", placeholder, value, onChange }) => (
               <div className="input-group">
-                {label && <label className="input-label">{label}</label>}
-                <input className="input" type={type} placeholder={placeholder} value={value} onChange={onChange} />
+                {label && <label className="input-label">{safeRender(label)}</label>}
+                <input 
+                  className="input" 
+                  type={type} 
+                  placeholder={placeholder} 
+                  value={typeof value === 'object' ? (value.value || '') : value} 
+                  onChange={onChange} 
+                />
               </div>
             );
 
             const Navbar = ({ title, links = [] }) => (
               <nav className="navbar">
-                <div className="navbar-brand">{title}</div>
+                <div className="navbar-brand">{safeRender(title)}</div>
                 <div className="navbar-links">
                   {links.map((link, i) => (
-                    <a key={i} href={link.href || "#"} className="btn btn-secondary btn-sm">
-                      {link.label}
+                    <a 
+                      key={i} 
+                      href={link.href || "#"} 
+                      onClick={(e) => {
+                        if (link.onClick) {
+                          e.preventDefault();
+                          link.onClick(e);
+                        }
+                      }}
+                      className="btn btn-secondary btn-sm"
+                    >
+                      {safeRender(link.label)}
                     </a>
                   ))}
                 </div>
@@ -94,7 +121,7 @@ const PreviewPanel = ({ result, loading }) => {
                 <div className="modal-overlay" onClick={onClose}>
                   <div className="modal" onClick={e => e.stopPropagation()}>
                     <div className="modal-header">
-                      <h3 className="modal-title">{title}</h3>
+                      <h3 className="modal-title">{safeRender(title)}</h3>
                       <button className="btn btn-secondary" onClick={onClose}>✕</button>
                     </div>
                     <div className="modal-content">{children}</div>
@@ -108,11 +135,11 @@ const PreviewPanel = ({ result, loading }) => {
               <div className="table-container">
                 <table className="table">
                   <thead>
-                    <tr>{(Array.isArray(columns) ? columns : []).map((col, i) => <th key={i}>{col}</th>)}</tr>
+                    <tr>{(Array.isArray(columns) ? columns : []).map((col, i) => <th key={i}>{safeRender(col)}</th>)}</tr>
                   </thead>
                   <tbody>
                     {(Array.isArray(data) ? data : []).map((row, i) => (
-                      <tr key={i}>{(Array.isArray(row) ? row : []).map((cell, j) => <td key={j}>{cell}</td>)}</tr>
+                      <tr key={i}>{(Array.isArray(row) ? row : []).map((cell, j) => <td key={j}>{safeRender(cell)}</td>)}</tr>
                     ))}
                   </tbody>
                 </table>
@@ -327,6 +354,39 @@ const PreviewPanel = ({ result, loading }) => {
               }
             \`;
 
+            // Error Boundary Component
+            class ErrorBoundary extends React.Component {
+              constructor(props) {
+                super(props);
+                this.state = { hasError: false, error: null, errorInfo: null };
+              }
+
+              static getDerivedStateFromError(error) {
+                return { hasError: true };
+              }
+
+              componentDidCatch(error, errorInfo) {
+                this.setState({ error, errorInfo });
+                console.error("Preview Error Boundary catch:", error, errorInfo);
+              }
+
+              render() {
+                if (this.state.hasError) {
+                  return (
+                    <div className="preview-error">
+                      <h4>⚠️ Runtime Error</h4>
+                      <p><strong>Message:</strong> {this.state.error?.message || 'Unknown error'}</p>
+                      <details style={{ marginTop: '10px', whiteSpace: 'pre-wrap' }}>
+                        <summary>Stack Trace</summary>
+                        {this.state.errorInfo?.componentStack}
+                      </details>
+                    </div>
+                  );
+                }
+                return this.props.children;
+              }
+            }
+
             // Inject styles
             const styleElement = document.createElement('style');
             styleElement.innerHTML = styles;
@@ -339,7 +399,9 @@ const PreviewPanel = ({ result, loading }) => {
               }
               
               const root = ReactDOM.createRoot(document.getElementById('root'));
-              root.render(React.createElement(App));
+              root.render(
+                React.createElement(ErrorBoundary, null, React.createElement(App))
+              );
               
             } catch(error) {
               console.error('Preview Error:', error);

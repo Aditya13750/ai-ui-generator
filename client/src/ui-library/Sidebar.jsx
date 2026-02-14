@@ -24,9 +24,10 @@ export default function Sidebar({ history = [], onSelectItem, onToggleSidebar })
   const deleteVersion = async (id, e) => {
     e.stopPropagation();
     if (!window.confirm("Delete this version?")) return;
-    
+
     try {
-      const res = await axios.delete(`http://localhost:5000/api/history/${id}`);
+      const apiUrl = process.env.REACT_APP_API_URL || 'http://localhost:5000';
+      const res = await axios.delete(`${apiUrl}/api/history/${id}`);
       if (res.data.success) {
         setLocalHistory(localHistory.filter(h => h._id !== id));
       }
@@ -38,8 +39,8 @@ export default function Sidebar({ history = [], onSelectItem, onToggleSidebar })
   return (
     <div className={`sidebar ${isExpanded ? "expanded" : "collapsed"}`}>
       <div className="sidebar-header">
-        <button 
-          className="hamburger-menu" 
+        <button
+          className="hamburger-menu"
           onClick={toggleSidebar}
           title={isExpanded ? "Hide history" : "Show history"}
           aria-label="Toggle sidebar"
